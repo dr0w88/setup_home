@@ -1,0 +1,159 @@
+if [ -x /usr/bin/dircolors ]; then
+test -r ~/.dircolors && eval "$(dircolors -b ~/.dircolors)" || eval "$(dircolors -b)"
+alias ls='ls --color=auto'
+alias grep='grep --color=auto'
+alias fgrep='fgrep --color=auto'
+alias egrep='egrep --color=auto'
+alias grpe='grep --color=auto'
+alias gpre='grep --color=auto'
+alias gepr='grep --color=auto'
+else
+alias grpe='grep'
+alias gpre='grep'
+alias gepr='grep'
+fi
+#make dmesg give human readable timestamps
+alias dmesg='dmesg -T'
+#du skips dotfiles, this is how to make it incldue them
+alias du-allfiles='du -ms * .[a-zA-Z]*'
+alias du-dot='du -ms * .[a-zA-Z]* | sort -n'
+alias du-dotfiles='du -ms .[a-zA-Z]*'
+alias dudot='du -ms * .[a-zA-Z]* | sort -n'
+alias duall='du -ms * .[a-zA-Z]*'
+#this is need ed for remote commands over ssh that use sudo, idk why.  
+alias sudo='sudo '
+#tell lsof to ignore tmpfs/gvfs.
+#nfs mounts will hang forever if down and cause login to break.
+if [[ -f /etc/auto.nfs ]] || grep nfs /etc/fstab > /dev/null ; then
+:
+else
+x=(); for a in $(mount | cut -d' ' -f3); do test -e "$a" || x+=("-e$a"); done
+alias lsof="lsof ${x[@]}" 
+fi
+#Get the mac address for hostname
+alias fwmac='ssh 10.88.88.1 "show configuration access | match \"hardware|address\" | display set" | grep ' 
+#find the mac for in ip thats currentl up. 
+alias fwarp="ssh 10.88.88.1 \"show arp\" | grep "
+#if apt-file is installed make an alias
+if [ -x /usr/bin/apt-file ]; then
+alias comesfrom='apt-file search' 
+alias whatprovides='apt-file search'
+fi
+alias swapcheck='smemstat -gTl'
+alias w='PROCPS_USERLEN=16 PROCPS_FROMLEN=32 w'
+alias new_host_remove.sh='ssh -t 10.88.88.2 "sudo new_host_remove.sh"'
+alias new_host_allow.sh='ssh -t 10.88.88.2 "sudo new_host_allow.sh"'
+alias mv='mv -i'
+alias cp='cp -i'
+alias sysstat='systemctl status'
+alias fast-nmap='sudo nmap -sS -Pn -T5 -p-'
+alias yt-mp3='yt-dlp --audio-format mp3 --audio-quality 0'
+netstat() {
+	if [[ "$*" == "-nlpt" ]]; then
+		ss -lptw4 ; ss -lptw6
+			echo -e $Yellow"netstat is outdated, I ran  \"sudo ss -lptw4 ; ss -lptw6\" instead"$Color_Off
+			elif [[ "$*" == "-nltp" ]]; then
+			ss -lptw4 ; ss -lptw6
+			echo -e $Yellow"netstat is outdated, I ran  \"sudo ss -lptw4 ; ss -lptw6\" instead"$Color_Off
+			elif [[ "$*" == "-lntp" ]]; then
+			ss -lptw4 ; ss -lptw6
+			echo -e $Yellow"netstat is outdated, I ran  \"sudo ss -lptw4 ; ss -lptw6\" instead"$Color_Off
+			elif [[ "$*" == "-lnpt" ]]; then
+			ss -lptw4 ; ss -lptw6
+			echo -e $Yellow"netstat is outdated, I ran  \"sudo ss -lptw4 ; ss -lptw6\" instead"$Color_Off
+			elif [[ "$*" == "-nla" ]]; then
+			ss -al
+			echo -e $Yellow"netstat is outdated, I ran ss -al instead"$Color_Off
+			elif [[ "$*" == "-lna" ]]; then
+			ss -al
+			echo -e $Yellow"netstat is outdated, I ran ss -al instead"$Color_Off
+			elif [[ "$*" == "-lan" ]]; then
+			ss -al
+			echo -e $Yellow"netstat is outdated, I ran ss -al instead"$Color_Off
+			elif [[ "$*" == "-aln" ]]; then
+			ss -al
+			echo -e $Yellow"netstat is outdated, I ran ss -al instead"$Color_Off
+	else
+# If no specific match, call the original netstat command
+# This requires finding the actual netstat executable
+		/usr/bin/netstat "$@"
+			fi
+}
+alias ipsort='sort -V'
+alias sortip='sort -V'
+
+findhelp() {
+	echo -e "\033[1;34m--- FIND COMMAND CHEAT SHEET ---\033[0m"
+		echo -e "\033[1;33m[ Time Logic ]\033[0m"
+		echo "  -mtime -1    : Modified within last 24h"
+		echo "  -mtime -7    : Modified within last 7 days"
+		echo "  -mtime +30   : Modified MORE than 30 days ago"
+		echo "  -ctime -1    : Metadata/Status changed (often used for 'created')"
+		echo ""
+		echo -e "\033[1;33m[ Date Ranges ]\033[0m"
+		echo "  Between Feb 18 and Feb 22, 2026:"
+		echo "  find . -newermt 2026-02-18 ! -newermt 2026-02-23"
+		echo ""
+		echo -e "\033[1;33m[ Depth & Filters ]\033[0m"
+		echo "  -maxdepth 1  : Current folder only (no recursion)"
+		echo "  -name '*.sh' : Filter by extension"
+		echo "  -type f      : Files only"
+		echo "  -type d      : Directories only"
+		echo ""
+		echo -e "\033[1;33m[ Your Custom Aliases ]\033[0m"
+		echo "  mlast <days> [path]   : Quick modified search"
+		echo "  clast <days> [path]   : Quick change/create search"
+		echo -e "\033[1;34m--------------------------------\033[0m"
+}
+
+mlast() { find "${2:-.}" -mtime -"$1"; }
+clast() { find "${2:-.}" -ctime -"$1"; }
+
+journalctlhelp() {
+	echo -e "\033[1;36m--- JOURNALCTL CHEAT SHEET ---\033[0m"
+		echo -e "\033[1;33m[ Time Formats (ISO 8601) ]\033[0m"
+		echo "  Format: \"YYYY-MM-DD HH:MM:SS\""
+		echo "  --today          : Since 00:00:00 today"
+		echo "  -b               : Current boot only"
+		echo "  -b -1            : Previous boot (last boot)"
+		echo "  -r               : Reverse (newest logs first)"
+		echo ""
+		echo -e "\033[1;33m[ Service Filter ]\033[0m"
+		echo "  -u <service>     : Filter by Unit (e.g., -u ssh)"
+		echo ""
+		echo -e "\033[1;33m[ Range Examples ]\033[0m"
+		echo "  # Combined Range with Hours/Mins:"
+		echo "  journalctl -u ssh --since \"2026-02-18 13:30:00\" --until \"2026-02-18 15:00:00\""
+		echo ""
+		echo "  # Quick Since Date (defaults to 00:00:00):"
+		echo "  journalctl --since \"2026-03-01\""
+		echo ""
+		echo -e "\033[1;33m[ Navigation ]\033[0m"
+		echo "  -f               : Follow logs (tail -f)"
+		echo "  -xe              : Catalog info + jump to end"
+		echo -e "\033[1;36m------------------------------\033[0m"
+}
+xlstopdf='soffice --headless --convert-to 'pdf:calc_pdf_Export:{"SinglePageSheets":{"type":"boolean","value":"true"}}''
+alias vpm='mapfile -d "" vids < <(printf "%s\0" * | sort -zr); mpv "${vids[@]}"'
+alias cat='batcat --paging=never'
+alias rdiff-backup='rdiff-backup --api-version 201'
+alias ncspot='flatpak run io.github.hrkfdn.ncspot'
+
+# --- dotfiles (https://github.com/dr0w88/setup_home) ---
+dotup() {        # force a pull now, ignoring the 15-min login throttle
+    local repo=~/git/setup_home old
+    old=$(git -C "$repo" rev-parse HEAD) || return
+    git -C "$repo" pull --ff-only || return
+    "$repo/lib/dotlink.sh" "$HOME" "$repo"
+    if [[ $(git -C "$repo" rev-parse HEAD) != "$old" ]]; then
+        git -C "$repo" log --oneline "$old..HEAD"
+        DOTFILES_RELOADED=1 . ~/.bash_profile
+    else
+        echo "already current"
+    fi
+}
+dotstatus() { git -C ~/git/setup_home fetch -q && git -C ~/git/setup_home status -sb; }
+dotpush() {      # dotpush "commit message" -- commit everything in the clone and push
+    [[ -n $1 ]] || { echo 'usage: dotpush "message"'; return 1; }
+    git -C ~/git/setup_home add -A && git -C ~/git/setup_home commit -m "$*" && git -C ~/git/setup_home push
+}

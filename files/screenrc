@@ -1,0 +1,31 @@
+#shell bash
+
+
+# for searching
+ignorecase on
+
+# set scrollback length
+defscrollback 1000000
+
+# detach on crash etc.
+autodetach on
+
+# horribleness
+startup_message off
+
+# make bold font also be bright
+attrcolor b ".i"
+
+#messages
+activity              "%C -> %n%f %t activity!"
+bell_msg         "Bell in window %n"
+vbell_msg        " *beep* "                       
+
+#mouse wheel
+termcapinfo xterm* ti@:te@
+
+#caption always "%{= kb}[ %-w%{= kr}%=%50=%n%f* %t%{-} %=%+-w ][%{B} %H %{W}%l %{b}][%{B} %d.%m.%Y %{W}%0c %{b}]"
+caption always "%{= kb}[ %-w%{= kr}%=%50=%n%f* %t%{-} %=%+-w ][%{B} %H %{W}%l %{b}][%{B} %d.%m.%Y %{b}]"
+sorendition +b kG
+
+term screen

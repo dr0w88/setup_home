@@ -1,0 +1,10 @@
+[Unit]
+Description=Pull setup_home into the web root
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=dane
+Environment=GIT_TERMINAL_PROMPT=0
+ExecStart=/usr/bin/timeout 60 /usr/bin/git -C /var/www/html/linux pull --ff-only -q

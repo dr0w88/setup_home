@@ -1,0 +1,10 @@
+[Unit]
+Description=Pull setup_home into the web root every 2 minutes
+
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec=2min
+RandomizedDelaySec=15s
+
+[Install]
+WantedBy=timers.target

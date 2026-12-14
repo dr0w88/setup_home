@@ -1,0 +1,43 @@
+diff() {
+    delta -s "$@" || true
+}
+IFSNL=no
+ifsoff() {
+	if [[ $IFSNL == no ]]; then
+		export OLD_IFS=$IFS
+		export IFS=$'\n'
+		export IFSNL=yes
+	fi
+}
+
+ifson() {
+	if [[ $IFSNL == yes ]]; then
+		export IFS=$OLD_IFS
+		export IFSNL=no
+	fi
+}
+function pigrep() {
+        if [[ $HOSTNAME == pihole || $HOSTNAME == colopihole || $HOSTNAME == dnstrap || $HOSTNAME == picloud ]]; then
+                grep -i "$@" /etc/pihole/pihole.toml
+        else
+                ssh pihole sudo grep -i "$@" /etc/pihole/pihole.toml
+        fi
+}
+
+function dhcp_adjust() {
+        if [ "$HOSTNAME" == "deathcap" ]; then
+                /usr/local/bin/dhcp_adjust.sh  "$@"
+        else
+                ssh -t deathcap sudo /usr/local/bin/dhcp_adjust.sh "$@"
+        fi
+}
+
+#always create folder
+unzip() {
+  if [[ "$#" -eq 1 && "$1" == *.zip ]]; then
+    command unzip "$1" -d "${1%.zip}"
+  else
+    command unzip "$@"
+  fi
+}
+

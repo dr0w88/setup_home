@@ -1,0 +1,17 @@
+# Managed by https://github.com/dr0w88/setup_home
+# Host-specific entries go in ~/.ssh/config.d/*.conf (untracked).
+Include config.d/*.conf
+
+# Personal GitHub. Work key keeps plain "github.com"; use github-personal:dr0w88/<repo>.git here.
+Host github-personal
+    HostName github.com
+    User git
+    IdentityFile ~/.ssh/id_ed25519_github_personal
+    IdentitiesOnly yes
+
+Host *
+    ServerAliveInterval 60
+    TCPKeepAlive yes
+    PermitLocalCommand yes
+    LocalCommand exec bash -c '[ "${TERM:0:6}" == "screen" ] && printf "\ek@%h\e\\" >&2' ssh-bash
+    HashKnownHosts no

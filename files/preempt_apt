@@ -1,0 +1,26 @@
+#!/bin/bash
+
+if [[ -f /usr/bin/nala ]]; then
+	:
+else
+	echo "nala not installed. it's better than apt.  Do 'sudo apt install nala' to get it." 
+fi
+
+# Define the real path to apt for passthrough
+REAL_APT="/usr/bin/apt"
+NALA="/usr/bin/nala"
+
+case "$1" in
+    update|upgrade|install|remove|purge|autoremove|search|show|list|history)
+        # These commands map directly to nala
+	if [ $(id -u) != 0 ]; then
+		sudo $NALA "$@"
+	else
+        	$NALA "$@"
+	fi
+        ;;
+    *)
+        # Fallback to standard apt for everything else (e.g., edit-sources)
+        $REAL_APT "$@"
+        ;;
+esac

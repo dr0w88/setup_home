@@ -1,0 +1,187 @@
+# Managed by https://github.com/dr0w88/setup_home -- edit there, not here.
+# Host-specific junk goes in ~/.bash_local (untracked, sourced at the end).
+
+# --- DOTFILE AUTO-UPDATE ---
+# Interactive shells only. Throttled to once per 15 min, hard 4s ceiling so an
+# offline host or a dead GitHub never holds a login hostage. --ff-only: local
+# hacks in the clone stop updates instead of spawning merge commits (see dotstatus).
+DOTFILES_REPO=~/git/setup_home
+if [[ $- == *i* && -z $DOTFILES_RELOADED && -d $DOTFILES_REPO/.git ]] && command -v git >/dev/null; then
+    _df_stamp=~/.cache/dotfiles-pull
+    if [[ ! -e $_df_stamp || -n $(find "$_df_stamp" -mmin +15 2>/dev/null) || -n $DOTFILES_FORCE ]]; then
+        mkdir -p ~/.cache && touch "$_df_stamp"
+        _df_old=$(git -C "$DOTFILES_REPO" rev-parse HEAD 2>/dev/null)
+        GIT_TERMINAL_PROMPT=0 GIT_SSH_COMMAND='ssh -o BatchMode=yes -o ConnectTimeout=3' \
+            timeout 4 git -C "$DOTFILES_REPO" pull --ff-only -q >/dev/null 2>&1
+        if [[ $(git -C "$DOTFILES_REPO" rev-parse HEAD 2>/dev/null) != "$_df_old" ]]; then
+            echo "dotfiles updated: $(git -C "$DOTFILES_REPO" log --oneline -1)"
+            "$DOTFILES_REPO/lib/dotlink.sh" "$HOME" "$DOTFILES_REPO" >/dev/null
+            unset _df_stamp _df_old
+            export DOTFILES_RELOADED=1
+            . ~/.bash_profile
+            unset DOTFILES_RELOADED
+            return 0
+        fi
+    fi
+    unset _df_stamp _df_old
+fi
+
+# --- CONFIGURATION ---
+PRIMARY_ECHO_IP="208.93.71.230:8080"
+BACKUP_ECHO_IP="75.102.1.90:8080"
+VPN_SUBNET="10.8.6"
+# ---------------------
+
+case "$TERM" in
+xterm*|rxvt*)
+    PROMPT_COMMAND='echo -ne "\033]0;${USER}@${HOSTNAME}:${PWD/$HOME/~}\007"'
+    ;;
+*)  
+    ;;
+esac
+
+export HISTTIMEFORMAT="%m/%d/%Y %T  "
+export HISTCONTROL=ignoreboth
+export HISTSIZE=1000000 HISTFILESIZE=1000000
+shopt -s histappend
+
+# Capture exit status BEFORE history commands obliterate it.
+if [ -n "$PROMPT_COMMAND" ]; then
+    PROMPT_COMMAND='RET=$?; '"$PROMPT_COMMAND"'; history -a; history -n'
+else
+    PROMPT_COMMAND='RET=$?; history -a; history -n'
+fi
+
+lsbytes() {
+    # Replaced the ls -l fork-bomb with find for direct size extraction.
+    find . -maxdepth 1 -type f -printf "%s\n" 2>/dev/null | awk '{total += $1} END {printf "%.2f", total/1048576}'
+}
+   
+statcolor() {
+    if [ "$RET" = "0" ]; then
+        echo -n '32'
+    else
+        echo -n '31'
+    fi
+}
+
+case "$EUID" in
+    0|26)
+        USER_COLOR='01;31'
+        ;;
+*)
+        USER_COLOR='01;32'
+        ;;
+esac
+
+if [ -f /etc/bash_completion ] && ! shopt -oq posix; then
+    . /etc/bash_completion
+fi
+
+PATH=~/.preempt_bin:$PATH:~/bin:~/.local/bin
+
+PS1='\[\033[0;33m\][\!]\[\033[00m\][${debian_chroot:+($debian_chroot)}\[\033[${USER_COLOR}m\]\u\[\033[$(statcolor)m\]@\[\033[${USER_COLOR}m\]\h\[\033[00m\]:\[\033[01;34m\]\w\[\033[00m\] ($(lsbytes) Mb)]\$ '
+
+# Native parameter expansion is instant.
+if [ -n "$SSH_CLIENT" ]; then
+  SSH_IP="${SSH_CLIENT%% *}"
+fi
+
+if [ -f ~/.bash_colors ]; then
+    . ~/.bash_colors
+fi
+
+ssh() {
+	command ssh "$@"
+	if [[ "${TERM:0:6}" == "screen" ]]; then
+  		echo -ne "\033k$HOSTNAME\033\\" >&2
+	fi
+}
+
+# Banner + network probes: interactive shells ONLY. Non-interactive login
+# shells (bash -lc, tool shell snapshots, su -) must stay silent and fast.
+if [[ $- == *i* ]]; then
+# screen window title = hostname (replaces the old sed'ed "shelltitle" in screenrc)
+[[ $TERM == screen* ]] && printf '\ek%s\e\\' "$HOSTNAME"
+/usr/games/fortune -c -a
+echo ----------------------------
+tput setaf 21 && toilet -f pagga $HOSTNAME
+tput sgr0
+
+addrs=( $(ip addr show | grep 'inet ' | grep -v '127.0.0.1' | awk '{print $2}' | cut -d '/' -f 1) )
+
+if ping -W 2 -c 1 104.16.132.229 > /dev/null 2>&1; then
+    TARGET=$BACKUP_ECHO_IP
+    for addr in "${addrs[@]}"; do
+        [[ "$addr" == *"$VPN_SUBNET"* ]] && TARGET=$PRIMARY_ECHO_IP
+    done
+
+    MYIP=$(curl -s --max-time 2 "$TARGET")
+    city=$(curl -s --max-time 2 "$TARGET/city")
+    country=$(curl -s --max-time 2 "$TARGET/country")
+    
+    if [[ -n "$MYIP" ]]; then
+        MYREVERSE=$(dig -x "$MYIP" +short | head -n 1)
+    fi
+
+    [[ -n $SSH_IP ]] && echo -e "My source ip: ${Cyan}$SSH_IP${Color_Off}"
+
+    for addr in "${addrs[@]}"; do
+        line=$(ip -o addr show | grep " $addr/")
+        [[ -z "$line" ]] && continue
+        
+        # Base interface extraction. Strip any lingering @parent tags for sysfs safely.
+        base_inf=$(echo "$line" | awk '{print $2}')
+        base_inf="${base_inf%@*}"
+        
+        # Interrogate Layer 2 to get the full display name (e.g., mac0@br0.888)
+        display_inf=$(ip -o link show dev "$base_inf" 2>/dev/null | awk -F': ' '{print $2}' | awk '{print $1}')
+        [[ -z "$display_inf" ]] && display_inf="$base_inf"
+        
+        updown=$(cat /sys/class/net/"$base_inf"/operstate 2>/dev/null | tr '[:lower:]' '[:upper:]')
+        [[ -z "$updown" ]] && updown="UP" 
+
+        case "$updown" in
+            UP)      COLOR=$Green ;;
+            DOWN)    COLOR=$Red   ;;
+            *)       COLOR=$Yellow; updown="UNKNOWN" ;;
+        esac
+        
+        echo -e "local ip:${Cyan}$addr${Color_Off} on ${BRIGHT_BLUE}$display_inf${Color_Off} (${COLOR}$updown${Color_Off})"
+    done
+
+    echo -e "${HOSTNAME}'s public: ${Cyan}$MYIP${Color_Off} (${Purple}${MYREVERSE:-N/A}${Color_Off})"
+    echo -e "${HOSTNAME}'s geo IP: ${Yellow}$city $country${Color_Off}"
+
+	if ls -ld /etc/resolv.conf | grep stub-resolv > /dev/null; then
+		echo "------ DNS ------"
+		(resolvectl dns ; resolvectl domain) | grep -v "Global" | sort -u | grep --color=never '[^:].*:[^:]'
+	else
+        echo "My Resolv.conf Says:"
+        grep -vE '^#|Dynamic resolv.conf|DO NOT EDIT' /etc/resolv.conf 2>/dev/null
+	fi
+else    
+    echo "Oh muh gawd, were offline"
+fi
+fi  # end interactive-only banner
+
+if echo $HOSTNAME | grep leech > /dev/null; then
+	XAUTHORITY=$HOME/.Xauthority
+fi
+
+[ -f ~/.bash_aliases ]   && . ~/.bash_aliases
+[ -f ~/.bash_functions ] && . ~/.bash_functions
+
+export LESSOPEN="| /usr/share/source-highlight/src-hilite-lesspipe.sh %s"
+export LESS=" -R "
+export BAT_THEME="Nord"
+export BAT_STYLE="plain"
+export EDITOR=vim
+export PATH=$PATH:/usr/local/go/bin:~/go/bin/
+
+export abc=(a A b B c C d D e E f F g G h H i I j J k K l L m M n N o O p P q Q r R s S t T u U v V w W x X y Y z Z)
+export abc123=(a A b B c C d D e E f F g G h H i I j J k K l L m M n N o O p P q Q r R s S t T u U v V w W x X y Y z Z 0 1 2 3 4 5 6 7 8 9)
+export one23=(0 1 2 3 4 5 6 7 8 9)
+
+# Host-local overrides (PATH hacks, tokens, etc). Untracked. Keep this last.
+[ -f ~/.bash_local ] && . ~/.bash_local

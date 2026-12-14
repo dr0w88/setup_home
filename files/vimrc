@@ -1,0 +1,40 @@
+" --- SYSTEMIC EFFICIENCY ---
+set nocompatible
+filetype plugin indent on
+syntax on
+
+" --- X11 PRIMARY SELECTION COMPATIBILITY ---
+" Disable Vim mouse handling to allow terminal-level middle-click paste
+set mouse=
+set ttymouse=
+
+" --- BRACKETED PASTE (Manual override for X11/XTerm) ---
+let &t_SI .= "\<Esc>[?2004h"
+let &t_EI .= "\<Esc>[?2004l"
+inoremap <special> <expr> <Esc>[200~ XTermPasteBegin()
+
+function! XTermPasteBegin()
+  set pastetoggle=<Esc>[201~
+  set paste
+  return ""
+endfunction
+
+" --- WINDOWS/DOS SANITIZATION ---
+set fileformats=unix,dos
+
+" --- MARKDOWN VISUAL INTEGRITY ---
+augroup MarkdownSettings
+    autocmd!
+    autocmd FileType markdown setlocal wrap linebreak conceallevel=2
+    autocmd FileType markdown highlight htmlBold gui=bold cterm=bold
+    autocmd FileType markdown highlight htmlItalic gui=italic cterm=italic
+augroup END
+
+" --- DATA RECLAMATION ---
+" Run :Squash to kill the 'Notepad-induced' triple spacing
+command! Squash %s/\n\n\n\+/\r\r/e
+
+" --- GENERAL USABILITY ---
+set backspace=indent,eol,start
+set number
+set laststatus=2
